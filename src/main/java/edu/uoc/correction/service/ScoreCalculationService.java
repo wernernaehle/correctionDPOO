@@ -51,6 +51,7 @@ final class ScoreCalculationService {
             List<MinimumRequirement> failedRequirements =
                     findFailedMinimumRequirements(exercise);
             exercise.setFailedMinimumRequirements(failedRequirements);
+            exercise.setMinimumRequirementsScoreCapped(false);
             if (exercise.getTestsuiteList() != null) {
                 for (Testsuite testsuite : exercise.getTestsuiteList()) {
                     if (testsuite == null) {
@@ -60,8 +61,14 @@ final class ScoreCalculationService {
                     }
                     exerciseScore += calculateTestsuiteScore(exercise, testsuite);
                 }
-                if (!failedRequirements.isEmpty()) {
+                if (failedRequirements.size() >= 2) {
                     exerciseScore = 0;
+                } else if (failedRequirements.size() == 1) {
+                    double scoreCap = getMaximumExerciseScore(exercise) / 2;
+                    if (exerciseScore > scoreCap) {
+                        exerciseScore = scoreCap;
+                        exercise.setMinimumRequirementsScoreCapped(true);
+                    }
                 }
                 exerciseScores.add(exerciseScore);
             }
@@ -126,6 +133,21 @@ final class ScoreCalculationService {
             }
         }
         return failedRequirements;
+    }
+
+    private double getMaximumExerciseScore(Exercise exercise) {
+        ExerciceConfiguration exerciseConfiguration =
+                configuration.getMapExercisesTests().get(exercise.getName());
+        if (exerciseConfiguration == null || exerciseConfiguration.getListTestNote() == null) {
+            return 0;
+        }
+        double maximumScore = 0;
+        for (TestNote testNote : exerciseConfiguration.getListTestNote()) {
+            if (testNote != null) {
+                maximumScore += testNote.getScore();
+            }
+        }
+        return maximumScore;
     }
 
     private boolean hasNotPassed(Testcase testcase) {

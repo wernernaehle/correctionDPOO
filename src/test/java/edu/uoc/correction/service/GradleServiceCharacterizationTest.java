@@ -19,6 +19,44 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class GradleServiceCharacterizationTest {
 
     @Test
+    void enablesJUnit5ForPac3Exercise4Only(@TempDir Path temporaryDirectory) throws IOException {
+        Path studentsDirectory = temporaryDirectory.resolve("students");
+        Path testsDirectory = temporaryDirectory.resolve("tests");
+        Path exerciseDirectory = studentsDirectory.resolve("student_01/PAC3Ex4");
+        Path packageDirectory = exerciseDirectory.resolve("src/main/java/edu/uoc/pac3");
+        Path testSourceDirectory = testsDirectory.resolve("PAC3Ex4");
+        Path commandLog = temporaryDirectory.resolve("commands.log");
+        Path wrapper = temporaryDirectory.resolve("gradlew");
+
+        Files.createDirectories(packageDirectory);
+        Files.createDirectories(testSourceDirectory);
+        Files.write(exerciseDirectory.resolve("build.gradle"), new byte[0]);
+        Files.write(packageDirectory.resolve("Main.java"), new byte[0]);
+        Files.write(wrapper, ("#!/bin/sh\nprintf '%s\\n' \"$@\" >> \""
+                + commandLog + "\"\n").getBytes(StandardCharsets.UTF_8));
+        assertTrue(wrapper.toFile().setExecutable(true));
+
+        Configuration configuration = new Configuration();
+        configuration.setDirectoryStudentsPACs(studentsDirectory.toString());
+        configuration.setDirectoryTestsPACs(testsDirectory.toString());
+        configuration.setName("PAC3");
+
+        String originalUserDirectory = System.getProperty("user.dir");
+        String originalWrapperExecutable = GradleService.GRADLEW_EXECUTABLE;
+        try {
+            System.setProperty("user.dir", temporaryDirectory.toString());
+            new GradleService(configuration).run();
+        } finally {
+            System.setProperty("user.dir", originalUserDirectory);
+            GradleService.GRADLEW_EXECUTABLE = originalWrapperExecutable;
+        }
+
+        String commands = new String(Files.readAllBytes(commandLog), StandardCharsets.UTF_8);
+        assertTrue(commands.contains("-Pcorrection.junit5=true\n"));
+        assertEquals(1, commands.lines().filter("-Pcorrection.junit5=true"::equals).count());
+    }
+
+    @Test
     void runsCleanAndTestForStudentExercisesInOrder(@TempDir Path temporaryDirectory) throws IOException {
         Path workspace = temporaryDirectory.resolve("workspace with spaces");
         Path studentsDirectory = workspace.resolve("students");
