@@ -139,11 +139,21 @@ public class GradleService {
                 System.out.print("\tExecuting gradle  TEST: ");
                 String listenerScript = Paths.get(System.getProperty("user.dir"),
                         "src/main/resources/gradle-test-listener.init.gradle").toString();
-                executeGradleCommand(true, GRADLEW_EXECUTABLE, "-I", listenerScript,
-                        "-b", buildFile, "test");
+                if (isPac3Exercise4(exercise.getName())) {
+                    executeGradleCommand(true, GRADLEW_EXECUTABLE, "-I", listenerScript,
+                            "-Pcorrection.junit5=true", "-b", buildFile, "test");
+                } else {
+                    executeGradleCommand(true, GRADLEW_EXECUTABLE, "-I", listenerScript,
+                            "-b", buildFile, "test");
+                }
             } else if (packageFiles == null) {
                 LOGGER.warning("Could not list source package directory: " + dirPackage.getAbsolutePath());
             }
         }
+    }
+
+    private boolean isPac3Exercise4(String exerciseName) {
+        return "PAC3".equals(configuration.getName())
+                && ("PAC3Ex4".equals(exerciseName) || "PAC3Ex4_sol".equals(exerciseName));
     }
 }

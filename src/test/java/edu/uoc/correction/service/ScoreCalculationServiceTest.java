@@ -17,6 +17,8 @@ import java.util.HashMap;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ScoreCalculationServiceTest {
 
@@ -30,49 +32,87 @@ class ScoreCalculationServiceTest {
     }
 
     @Test
-    void zerosExerciseWhenMinimumRequirementFailsEvenIfOtherTestsPass() {
+    void capsExerciseAtHalfWhenOneMinimumRequirementFails() {
         Configuration configuration = new Configuration();
         Exercise exercise = minimumRequirementsExercise(configuration, false, true, false);
 
-        assertEquals(0.0, calculate(configuration, exercise));
+        assertEquals(0.5, calculate(configuration, exercise));
+        assertEquals(0.5, exercise.getScore());
+        assertTrue(exercise.isMinimumRequirementsScoreCapped());
         assertEquals(1, exercise.getFailedMinimumRequirements().size());
         assertEquals("ExampleTest#required display name",
                 exercise.getFailedMinimumRequirements().get(0).getDisplayName());
     }
 
     @Test
-    void zerosExerciseWhenMinimumRequirementWasNotExecuted() {
+    void capsExerciseAtHalfWhenMinimumRequirementWasNotExecuted() {
         Configuration configuration = new Configuration();
         Exercise exercise = minimumRequirementsExercise(configuration, false, false, true);
 
-        assertEquals(0.0, calculate(configuration, exercise));
+        assertEquals(0.5, calculate(configuration, exercise));
         assertEquals("ExampleTest#requiredParameterized()",
                 exercise.getFailedMinimumRequirements().get(0).getDisplayName());
     }
 
     @Test
-    void treatsFailedParameterizedGroupAsFailedMinimumRequirement() {
+    void capsExerciseAtHalfWhenParameterizedMinimumRequirementFails() {
         Configuration configuration = new Configuration();
         Exercise exercise = minimumRequirementsExercise(configuration, false, false, false);
         Testcase parameterized = exercise.getTestsuiteList().get(0).getTestcase().get(2);
         parameterized.getInvocations().get(0)
                 .setFailure(new Failure("One invocation failed.", "InvocationFailure"));
 
-        assertEquals(0.0, calculate(configuration, exercise));
+        assertEquals(0.5, calculate(configuration, exercise));
         assertEquals("ExampleTest#requiredParameterized()",
                 exercise.getFailedMinimumRequirements().get(0).getDisplayName());
     }
 
     @Test
-    void treatsSkippedMinimumRequirementAsNotPassed() {
+    void capsExerciseAtHalfWhenMinimumRequirementIsSkipped() {
         Configuration configuration = new Configuration();
         Exercise exercise = minimumRequirementsExercise(configuration, false, false, false);
         exercise.getTestsuiteList().get(0).getTestcase().get(1)
                 .setSkipped(new Failure("Disabled", "Skipped"));
 
-        assertEquals(0.0, calculate(configuration, exercise));
+        assertEquals(0.5, calculate(configuration, exercise));
         assertEquals("ExampleTest#required display name",
                 exercise.getFailedMinimumRequirements().get(0).getDisplayName());
+    }
+
+    @Test
+    void zerosExerciseWhenTwoMinimumRequirementsFail() {
+        Configuration configuration = new Configuration();
+        Exercise exercise = minimumRequirementsExercise(configuration, false, true, true);
+
+        assertEquals(0.0, calculate(configuration, exercise));
+        assertEquals(2, exercise.getFailedMinimumRequirements().size());
+        assertFalse(exercise.isMinimumRequirementsScoreCapped());
+    }
+
+    @Test
+    void doesNotRaiseScoreToHalfWhenOneMinimumRequirementFailsAndObtainedScoreIsLower() {
+        Configuration configuration = new Configuration();
+        Exercise exercise = minimumRequirementsExercise(configuration, false, true, false);
+        TestNote testNote = configuration.getMapExercisesTests().get("PAC2Ex1")
+                .getListTestNote().get(0);
+        testNote.getMethodsNote().put("ordinary()", 0.0);
+
+        assertEquals(0.4, calculate(configuration, exercise));
+        assertFalse(exercise.isMinimumRequirementsScoreCapped());
+    }
+
+    @Test
+    void doesNotMarkScoreAsCappedWhenOneMinimumRequirementFailsAtExactlyHalf() {
+        Configuration configuration = new Configuration();
+        Exercise exercise = minimumRequirementsExercise(configuration, false, true, false);
+        TestNote testNote = configuration.getMapExercisesTests().get("PAC2Ex1")
+                .getListTestNote().get(0);
+        testNote.getMethodsNote().put("ordinary()", 0.0);
+        testNote.getMethodsNote().put("required display name", 0.5);
+        testNote.getMethodsNote().put("requiredParameterized()", 0.5);
+
+        assertEquals(0.5, calculate(configuration, exercise));
+        assertFalse(exercise.isMinimumRequirementsScoreCapped());
     }
 
     @Test
@@ -99,8 +139,8 @@ class ScoreCalculationServiceTest {
         double studentScore = new ScoreCalculationService(configuration).calculateStudentScore(
                 Arrays.asList(requiredExercise, otherExercise), exerciseScores);
 
-        assertEquals(0.25, studentScore);
-        assertEquals(Arrays.asList(0.0, 0.25), exerciseScores);
+        assertEquals(0.75, studentScore);
+        assertEquals(Arrays.asList(0.5, 0.25), exerciseScores);
         assertEquals(0, otherExercise.getFailedMinimumRequirements().size());
     }
 

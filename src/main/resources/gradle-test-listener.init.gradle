@@ -3,7 +3,23 @@ import org.gradle.api.tasks.testing.TestDescriptor
 import org.gradle.api.tasks.testing.TestListener
 import org.gradle.api.tasks.testing.TestResult
 
+def addCorrectionJunit5 = gradle.startParameter.projectProperties
+        .get("correction.junit5") == "true"
+
 allprojects {
+    if (addCorrectionJunit5) {
+        plugins.withId('java') {
+            repositories.mavenCentral()
+            dependencies.add('testImplementation',
+                    dependencies.platform('org.junit:junit-bom:5.11.4'))
+            dependencies.add('testImplementation', 'org.junit.jupiter:junit-jupiter')
+            dependencies.add('testRuntimeOnly', 'org.junit.platform:junit-platform-launcher')
+            tasks.withType(Test).matching { it.name == 'test' }.configureEach {
+                useJUnitPlatform()
+            }
+        }
+    }
+
     tasks.withType(Test).configureEach { testTask ->
         File resultFile = new File(testTask.project.buildDir,
                 "test-results/correction-methods/${testTask.name}.tsv")

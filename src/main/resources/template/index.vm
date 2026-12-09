@@ -240,11 +240,17 @@
                                         <th scope="col">$testsTotal</th>
                                         <th scope="col">$failuresTotal</th>
                                         <th scope="col">$successfulTotal %</th>
-                                        <th scope="col">#if($exercise.minimumRequirementsFailed)$math.roundTo(2, 0)#else$math.roundTo(2, $noteTotal)#end</th>
+                                        <th scope="col">#if($exercise.minimumRequirementsFailed)$math.roundTo(2, $exercise.score)#else$math.roundTo(2, $noteTotal)#end</th>
                                         <th scope="col"></th>
                                     </tr>
 #if($exercise.minimumRequirementsFailed)
-                                    <tr><td colspan="7"><span class="text-danger">No se cumplen los requisitos mínimos del ejercicio $exercise.name. La puntuación del ejercicio es 0. Tests obligatorios no superados: #foreach($requirement in $exercise.failedMinimumRequirements)<code>$requirement.displayName</code>#if($foreach.hasNext), #end#end</span></td></tr>
+                                    <tr><td colspan="7"><span class="text-danger">No se cumplen los requisitos mínimos del ejercicio $exercise.name.
+#if($exercise.failedMinimumRequirements.size() == 1)
+                                        Pero la puntuación del ejercicio es $math.roundTo(2, $exercise.score).#if($exercise.minimumRequirementsScoreCapped) Se contabiliza sólo la mitad de puntos.#end
+#else
+                                        La puntuación del ejercicio es 0.
+#end
+                                        Tests obligatorios no superados: #foreach($requirement in $exercise.failedMinimumRequirements)<code>$requirement.displayName</code>#if($foreach.hasNext), #end#end</span></td></tr>
 #end
                                 </tfoot>
                             #else

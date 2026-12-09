@@ -26,6 +26,10 @@ PAC2Ex1.minimumRequirements = MuseumArtifactTest#testConstructor(), MuseumArtifa
 
 Si una prueba obligatoria falla, se omite o está ausente, la nota de tests del ejercicio es cero. Los resultados individuales siguen apareciendo en el informe. Si no se configura esta propiedad para un ejercicio, se conserva su puntuación habitual.
 
+La regla de puntuación cuando fallan requisitos mínimos es la siguiente: si no falla ninguno, se conserva la puntuación habitual; si falla exactamente uno, la nota del ejercicio se limita a la mitad de su puntuación máxima, pero se mantiene la nota obtenida si es inferior a esa mitad; si fallan dos o más, la nota del ejercicio es cero. Los resultados individuales siguen apareciendo en el informe.
+
+The scoring rule when minimum requirements fail is as follows: if none fail, the usual score is retained; if exactly one fails, the exercise score is capped at half its maximum score, but the score obtained is kept if it is lower than half; if two or more fail, the exercise score is zero. Individual results continue to appear in the report.
+
 ### Evaluación de Javadoc
 
 La evaluación Javadoc se configura por ejercicio y está desactivada si no se activa explícitamente. Requiere título para la sección separada del informe:

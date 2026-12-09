@@ -72,7 +72,7 @@ class ResultServiceHtmlCharacterizationTest {
     }
 
     @Test
-    void showsFailedMinimumRequirementsAndZerosOnlyTheExerciseTotal(@TempDir Path temporaryDirectory)
+    void showsHalfScoreWhenOneMinimumRequirementFailsAndScoreExceedsHalf(@TempDir Path temporaryDirectory)
             throws IOException {
         Configuration configuration = new Configuration();
         configuration.setDirectoryReportsPACs(temporaryDirectory.toString());
@@ -83,16 +83,14 @@ class ResultServiceHtmlCharacterizationTest {
         testNote.setTestName("ExampleTest");
         testNote.setScore(1.0);
         HashMap<String, Double> methodNotes = new HashMap<>();
-        methodNotes.put("ordinary()", 0.5);
-        methodNotes.put("Required C", 0.5);
-        methodNotes.put("Required D", 0.0);
+        methodNotes.put("ordinary()", 0.75);
+        methodNotes.put("Required C", 0.25);
         testNote.setMethodsNote(methodNotes);
         ExerciceConfiguration exerciseConfiguration = new ExerciceConfiguration();
         exerciseConfiguration.setScoreByMethods(true);
         exerciseConfiguration.setListTestNote(Collections.singletonList(testNote));
-        exerciseConfiguration.setMinimumRequirements(java.util.Arrays.asList(
-                new MinimumRequirement("ExampleTest", "Required C"),
-                new MinimumRequirement("ExampleTest", "Required D")));
+        exerciseConfiguration.setMinimumRequirements(Collections.singletonList(
+                new MinimumRequirement("ExampleTest", "Required C")));
         configuration.getMapExercisesTests().put("PAC2Ex1", exerciseConfiguration);
 
         Testcase ordinary = new Testcase();
@@ -101,15 +99,13 @@ class ResultServiceHtmlCharacterizationTest {
         required.setName("Required C");
         required.setFailure(new Failure("org.opentest4j.AssertionFailedError: failed",
                 "org.opentest4j.AssertionFailedError"));
-        Testcase otherRequired = new Testcase();
-        otherRequired.setName("Required D");
         Testsuite testSuite = new Testsuite();
         testSuite.setName("edu.uoc.pac2.ExampleTest");
-        testSuite.setTests(3);
+        testSuite.setTests(2);
         testSuite.setFailures(1);
         testSuite.setErrors(0);
         testSuite.setScore(1.0);
-        testSuite.setTestcase(java.util.Arrays.asList(ordinary, required, otherRequired));
+        testSuite.setTestcase(java.util.Arrays.asList(ordinary, required));
 
         Exercise exercise = new Exercise();
         exercise.setName("PAC2Ex1");
@@ -126,15 +122,13 @@ class ResultServiceHtmlCharacterizationTest {
                 StandardCharsets.UTF_8);
         assertTrue(report.contains("class=\"text-danger\">No se cumplen los requisitos mínimos "
                 + "del ejercicio PAC2Ex1."));
+        assertTrue(report.contains("Pero la puntuación del ejercicio es 0.5."));
+        assertTrue(report.contains("Se contabiliza sólo la mitad de puntos."));
         assertTrue(report.contains("Tests obligatorios no superados:"));
         assertTrue(report.contains("ExampleTest#Required C"));
-        int failuresMessageStart = report.indexOf("Tests obligatorios no superados:");
-        int failuresMessageEnd = report.indexOf("</span>", failuresMessageStart);
-        String failuresMessage = report.substring(failuresMessageStart, failuresMessageEnd);
-        assertTrue(!failuresMessage.contains("ExampleTest#Required D"));
         assertTrue(report.contains("ordinary()"));
         assertTrue(report.contains("Required C"));
-        assertTrue(report.contains(">0.0</th>"));
+        assertTrue(report.contains(">0.5</th>"));
     }
 
     @Test
@@ -232,7 +226,7 @@ class ResultServiceHtmlCharacterizationTest {
                 "minimum-failure", "/** Explains the subject's purpose.\n * @author Student\n */\n"
                         + "public class DocSubject {}");
         assertTrue(minimumFailureReport.contains("No se cumplen los requisitos mínimos"));
-        assertTrue(minimumFailureReport.contains(">1.0</span> sobre 2.0"));
+        assertTrue(minimumFailureReport.contains(">1.5</span> sobre 2.0"));
         assertTrue(minimumFailureReport.contains("TOTAL JAVADOC"));
         assertTrue(minimumFailureReport.contains("1.0 / 1.0"));
         assertTrue(!minimumFailureReport.contains("La puntuación de Javadoc no se aplica"));

@@ -13,6 +13,7 @@ public class Exercise {
     private String reportUrl;
     private String comment;
     private List<MinimumRequirement> failedMinimumRequirements = new ArrayList<>();
+    private boolean minimumRequirementsScoreCapped;
     private String sourceDirectory;
     private JavadocEvaluation javadocEvaluation;
     private double score;
@@ -61,6 +62,14 @@ public class Exercise {
 
     public boolean isMinimumRequirementsFailed() {
         return !failedMinimumRequirements.isEmpty();
+    }
+
+    public boolean isMinimumRequirementsScoreCapped() {
+        return minimumRequirementsScoreCapped;
+    }
+
+    public void setMinimumRequirementsScoreCapped(boolean minimumRequirementsScoreCapped) {
+        this.minimumRequirementsScoreCapped = minimumRequirementsScoreCapped;
     }
 
     public String getSourceDirectory() {
